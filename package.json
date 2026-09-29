@@ -1,0 +1,23 @@
+{
+  "name": "vue-task-sample",
+  "version": "1.0.0",
+  "description": "作業メモを登録・完了できる小さな Vue アプリ（手順書ジェネレーターの動作確認用）",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pinia": "^2.2.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.0",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.0"
+  }
+}

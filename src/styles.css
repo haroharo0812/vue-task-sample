@@ -1,0 +1,17 @@
+:root {
+  font-family: "Yu Gothic UI", system-ui, sans-serif;
+  color: #1f2329;
+  background: #ffffff;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: #0b5394;
+}
+
+button {
+  padding: 4px 10px;
+}
