@@ -1,0 +1,243 @@
+{
+  "system": "作業メモ (vue-task-sample)",
+  "doc": "システム仕様書",
+  "subtitle": "作業メモを登録・絞り込み・完了切り替えできる小さな Vue 3 アプリ (ソースコード解説手順書ジェネレーターの動作確認用サンプル)",
+  "out": "../システム仕様書.pdf",
+  "cover": [["版数", "第 1.0 版"], ["発行日", "2026-10-25"], ["対象", "vue-task-sample 1.0.0 (package.json)"], ["動作環境", "Node.js (v24.18.0 で確認)、Vite 5.4.21 開発サーバー、ブラウザー"]],
+  "history": [["第 1.0 版", "2026-10-25", "初版"]],
+  "chapters": [
+    {"title": "システム概要", "sections": [
+      {"title": "目的", "blocks": [
+        {"p": "「ソースコード解説手順書ジェネレーター」が Vue の単一ファイルコンポーネント (<script setup>) を読めるかを確かめるためのサンプルアプリである。題材として、作業メモの登録・完了切り替えを行う 3 画面の SPA を持つ。"}
+      ]},
+      {"title": "利用者と範囲", "blocks": [
+        {"ul": [
+          "利用者: 開発者 (手順書ジェネレーターの動作確認者)。認証・権限は無い。",
+          "範囲内: 作業メモの一覧・追加・絞り込み・完了切り替え・詳細表示、アプリ説明画面、ストアの自動テスト。",
+          "範囲外: API サーバー (同梱なし)、データの永続化、作業メモの削除・題名やメモの編集保存、認証。"
+        ]}
+      ]},
+      {"title": "前提", "blocks": [
+        {"p": "API サーバーは別途 http://localhost:3000 で動く想定で、開発サーバーが /api を中継する。API が無い場合は確認用の 2 件を表示して画面を確認できるようにしている。"}
+      ]}
+    ]},
+    {"title": "システム構成", "sections": [
+      {"title": "構成図", "blocks": [
+        {"diagram": "<svg xmlns='http://www.w3.org/2000/svg' width='640' height='250' viewBox='0 0 640 250' font-family='Yu Gothic UI,Meiryo' font-size='11.5'><defs><marker id='a' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#52606d'/></marker></defs><rect x='10' y='20' width='330' height='215' rx='8' fill='#f7f9fb' stroke='#1b7a5a'/><text x='20' y='40' font-weight='bold'>ブラウザー (SPA)</text><g fill='#ffffff' stroke='#7b8794'><rect x='25' y='52' width='140' height='50' rx='4'/><rect x='185' y='52' width='140' height='50' rx='4'/><rect x='25' y='117' width='140' height='50' rx='4'/><rect x='185' y='117' width='140' height='50' rx='4'/><rect x='25' y='180' width='300' height='42' rx='4'/></g><text x='32' y='72'>App.vue</text><text x='32' y='90' font-size='10'>見出し・件数・メニュー</text><text x='192' y='72'>Vue Router</text><text x='192' y='90' font-size='10'>/ , /tasks/:id , /about</text><text x='32' y='137'>Views / Components</text><text x='32' y='155' font-size='10'>TaskList, TaskDetail, About</text><text x='192' y='137'>Pinia ストア tasks</text><text x='192' y='155' font-size='10'>items / remaining / sorted</text><text x='32' y='198'>api/client.js (fetch の窓口)</text><text x='32' y='214' font-size='10'>GET / POST / PUT /api/tasks ...</text><rect x='380' y='70' width='120' height='70' rx='6' fill='#eef3f0' stroke='#1b7a5a'/><text x='390' y='92'>Vite 開発サーバー</text><text x='390' y='110' font-size='10'>localhost:5173</text><text x='390' y='126' font-size='10'>/api を中継</text><rect x='530' y='70' width='100' height='70' rx='6' fill='#ffffff' stroke='#7b8794' stroke-dasharray='4 3'/><text x='540' y='92'>API サーバー</text><text x='540' y='110' font-size='10'>localhost:3000</text><text x='540' y='126' font-size='10'>(同梱なし)</text><g stroke='#52606d' fill='none' marker-end='url(#a)'><line x1='325' y1='200' x2='378' y2='130'/><line x1='500' y1='105' x2='528' y2='105'/></g></svg>", "cap": "システム構成図", "desc": "画面はブラウザー内で動く SPA で、App.vue・ルーター・各画面・Pinia ストア・API 窓口で構成される。/api への通信は Vite 開発サーバーが localhost:3000 へ中継するが、その API サーバーは同梱されていない。"}
+      ]},
+      {"title": "技術スタックと版", "blocks": [
+        {"table": {"head": ["区分", "パッケージ", "package.json の指定", "導入済みの版"], "widths": ["28mm", "40mm", "35mm", ""], "rows": [
+          ["画面", "vue", "^3.5.0", "3.5.43"],
+          ["画面遷移", "vue-router", "^4.4.0", "4.6.4"],
+          ["状態管理", "pinia", "^2.2.0", "2.3.1"],
+          ["ビルド・開発サーバー", "vite", "^5.4.0", "5.4.21"],
+          ["Vue 対応", "@vitejs/plugin-vue", "^5.1.0", "-"],
+          ["テスト", "vitest", "^2.1.0", "2.1.9"]
+        ]}},
+        {"p": "モジュール形式は ES モジュール (\"type\": \"module\")。言語は JavaScript (TypeScript は使わない)。"}
+      ]},
+      {"title": "フォルダー構成", "blocks": [
+        {"code": "vue-task-sample/\n  package.json / package-lock.json   依存とスクリプト\n  vite.config.js                     Vite 設定 (Vue プラグイン、ポート 5173、/api の中継)\n  index.html                         入口 HTML (<div id=\"app\">、タイトル「作業メモ」)\n  src/main.js                        アプリ生成、Pinia と Router の組み込み、マウント\n  src/App.vue                        外枠 (見出し・未完了件数・メニュー・RouterView)\n  src/router/index.js                ルート定義\n  src/stores/tasks.js                Pinia ストア (作業メモ)\n  src/api/client.js                  fetch の窓口と ApiError\n  src/composables/useAsync.js        読み込み中・失敗の状態をまとめる関数\n  src/components/TaskForm.vue        追加フォーム\n  src/components/TaskItem.vue        一覧の 1 行\n  src/views/TaskListView.vue         一覧画面\n  src/views/TaskDetailView.vue       詳細画面\n  src/views/AboutView.vue            このアプリについて画面\n  src/styles.css                     全体スタイル\n  tests/tasks.test.js                ストアのテスト"}
+      ]}
+    ]},
+    {"title": "機能仕様", "sections": [
+      {"title": "機能一覧", "blocks": [
+        {"table": {"head": ["機能 ID", "機能", "実装", "画面"], "widths": ["18mm", "40mm", "", "28mm"], "rows": [
+          ["F-01", "作業メモの読み込み", "store.load()", "SCR-01, SCR-02"],
+          ["F-02", "並べ替え", "store.sorted", "SCR-01"],
+          ["F-03", "絞り込み", "TaskListView の shown", "SCR-01"],
+          ["F-04", "追加", "TaskForm → store.add()", "SCR-01"],
+          ["F-05", "完了の切り替え", "store.toggle()", "SCR-01, SCR-02"],
+          ["F-06", "1 件の検索", "store.find()", "SCR-02"],
+          ["F-07", "未完了件数", "store.remaining", "共通 (App.vue)"],
+          ["F-08", "アプリ説明の表示", "AboutView + useAsync", "SCR-03"]
+        ]}}
+      ]},
+      {"title": "F-01 作業メモの読み込み", "blocks": [
+        {"table": {"head": ["区分", "内容"], "widths": ["25mm", ""], "rows": [
+          ["契機", "一覧画面の表示時 (毎回)。詳細画面の表示時は items が 0 件のときだけ。"],
+          ["処理", "loading=true、error=null にして GET /api/tasks。成功したら応答の配列で items を置き換える。"],
+          ["例外", "失敗したら error にメッセージを入れ、items を確認用 2 件 {id:1, 見積書を作る, 未完了, メモ「先方の様式に合わせる」}、{id:2, 検収書を送る, 完了, メモなし} に置き換える。"],
+          ["終了", "成功・失敗とも loading=false。"]
+        ]}}
+      ]},
+      {"title": "F-02 並べ替え / F-03 絞り込み", "blocks": [
+        {"p": "sorted は items の写しを、done の昇順 (未完了が先) → title の localeCompare 順で並べる。shown は sorted のうち title が絞り込み文字列 (前後の空白を除いたもの) を含むものに限る。空文字なら全件。"}
+      ]},
+      {"title": "F-04 追加", "blocks": [
+        {"table": {"head": ["区分", "内容"], "widths": ["25mm", ""], "rows": [
+          ["入力", "題名。TaskForm は空白だけなら送信せず、ボタンも無効。"],
+          ["処理", "store.add で前後の空白を除き、空なら何もしない。{id: Date.now(), title, done:false, note:''} を items の末尾に加え、POST /api/tasks で同じ内容を送る。"],
+          ["例外", "送信失敗は無視し、画面上の追加は残す。"]
+        ]}}
+      ]},
+      {"title": "F-05 完了の切り替え / F-06 検索", "blocks": [
+        {"p": "toggle(id) は find(id) で対象を探し、無ければ何もしない。あれば done を反転し、PUT /api/tasks/{id} で作業メモ全体を送る (失敗は無視)。find(id) は Number(id) と一致する id の要素を返し、無ければ null。"}
+      ]},
+      {"title": "F-07 未完了件数 / F-08 アプリ説明", "blocks": [
+        {"p": "remaining は done が false の件数。App.vue は 1 件以上なら「未完了 N 件」、0 なら「すべて完了」を表示する。AboutView は useAsync で {name: 'vue-task-sample', framework: 'Vue 3 + Vite'} を非同期に用意し、data が入るまで「読み込み中…」を表示する。注記は Teleport で body 直下に描く。"}
+      ]}
+    ]},
+    {"title": "画面仕様", "sections": [
+      {"title": "画面一覧", "blocks": [
+        {"table": {"head": ["画面 ID", "画面名", "ルート名 / パス", "コンポーネント", "meta.title"], "widths": ["16mm", "28mm", "36mm", "", "32mm"], "rows": [
+          ["SCR-01", "一覧", "tasks / /", "views/TaskListView.vue (+ TaskForm, TaskItem)", "作業メモ"],
+          ["SCR-02", "詳細", "task-detail / /tasks/:id", "views/TaskDetailView.vue (遅延読み込み)", "作業メモの詳細"],
+          ["SCR-03", "このアプリについて", "about / /about", "views/AboutView.vue (遅延読み込み)", "このアプリについて"],
+          ["共通", "外枠", "-", "App.vue", "-"]
+        ]}},
+        {"p": "ルーターは createWebHistory (URL に # を使わない履歴モード)。定義に無いパスに対するルートは無く、その場合は RouterView が空になる。見出しは route.meta.title (無ければ「作業メモ」) を表示する。ブラウザーのタブ名は index.html の「作業メモ」で固定。"}
+      ]},
+      {"title": "画面遷移", "blocks": [
+        {"table": {"head": ["遷移元", "操作", "遷移先"], "widths": ["35mm", "", "35mm"], "rows": [
+          ["共通メニュー", "一覧 / このアプリについて", "SCR-01 / SCR-03"],
+          ["SCR-01", "題名のリンク (RouterLink /tasks/{id})", "SCR-02"],
+          ["SCR-02", "一覧へ戻る (router.push('/'))", "SCR-01"]
+        ]}}
+      ]},
+      {"title": "コンポーネントの入出力", "blocks": [
+        {"table": {"head": ["コンポーネント", "props", "emit", "内容"], "widths": ["32mm", "28mm", "28mm", ""], "rows": [
+          ["TaskForm.vue", "なし", "add(title)", "入力欄 (placeholder「やることを入力」) と「追加」。送信後に入力を空にする。"],
+          ["TaskItem.vue", "task (Object, 必須)", "toggle(id)", "チェックボックス、詳細へのリンク、状態「完了 / 未完了」。props は書き換えない。"],
+          ["TaskListView.vue", "-", "-", "TaskForm、絞り込み欄 (placeholder「絞り込み」)、読み込み中・エラー・空表示、TaskItem の繰り返し。"],
+          ["TaskDetailView.vue", "-", "-", "題名、状態、メモ (textarea、ローカル状態 note)、切り替えボタン、戻るボタン、見つからない表示。"],
+          ["AboutView.vue", "-", "-", "名前と使っているものの dl、右下固定の注記。"]
+        ]}}
+      ]},
+      {"title": "入力の検証規則", "blocks": [
+        {"table": {"head": ["画面", "項目", "規則"], "widths": ["22mm", "30mm", ""], "rows": [
+          ["SCR-01", "題名", "前後の空白を除いて 1 文字以上 (TaskForm とストアの両方で検査)。長さ上限なし。"],
+          ["SCR-01", "絞り込み", "制約なし。部分一致 (大文字小文字を区別)。"],
+          ["SCR-02", "メモ", "制約なし。保存されない。"]
+        ]}}
+      ]}
+    ]},
+    {"title": "データ仕様", "sections": [
+      {"title": "作業メモ (Task)", "blocks": [
+        {"table": {"head": ["項目", "型", "説明"], "widths": ["25mm", "20mm", ""], "rows": [
+          ["id", "number", "識別子。追加時は Date.now() (ミリ秒)。確認用データは 1, 2。"],
+          ["title", "string", "題名 (前後の空白を除いた値)。"],
+          ["done", "boolean", "完了なら true。"],
+          ["note", "string", "メモ。追加時は空文字。"]
+        ]}}
+      ]},
+      {"title": "ストアの状態 (Pinia tasks)", "blocks": [
+        {"table": {"head": ["名前", "種類", "説明"], "widths": ["25mm", "25mm", ""], "rows": [
+          ["items", "ref (配列)", "作業メモの一覧"],
+          ["loading", "ref (boolean)", "読み込み中"],
+          ["error", "ref (string | null)", "直近の読み込みエラー"],
+          ["remaining", "computed", "未完了の件数"],
+          ["sorted", "computed", "並べ替えた一覧"],
+          ["load / find / add / toggle", "関数", "機能仕様のとおり"]
+        ]}},
+        {"p": "データはブラウザーのメモリ上だけにあり、ページを読み込み直すと消える。データベース・ファイル・ブラウザー保存域は使わない。"}
+      ]}
+    ]},
+    {"title": "外部インターフェース", "sections": [
+      {"title": "API (想定)", "blocks": [
+        {"p": "api/client.js が fetch で呼ぶ。本体が JSON のときは Content-Type: application/json を付ける。応答本文が空なら null、あれば JSON として解析する。応答が 2xx 以外なら payload.error (無ければ「HTTP {status}」) を持つ ApiError を投げ、通信自体の失敗は「サーバーに接続できませんでした。」(status 0) の ApiError にする。"},
+        {"table": {"head": ["メソッド", "パス", "送る内容", "使う所"], "widths": ["18mm", "35mm", "", "30mm"], "rows": [
+          ["GET", "/api/tasks", "-", "load (応答は Task の配列を想定)"],
+          ["POST", "/api/tasks", "追加した Task", "add (応答は使わない)"],
+          ["PUT", "/api/tasks/{id}", "更新後の Task", "toggle (応答は使わない)"],
+          ["DELETE", "{path}", "-", "api.del として用意されているが未使用"]
+        ]}},
+        {"note": "API サーバーは同梱されていないため、上記は呼び出し側から読み取れる想定の形である。サーバー側の仕様は確認できない。"}
+      ]},
+      {"title": "開発サーバーの中継", "blocks": [
+        {"p": "vite.config.js で server.port = 5173、/api を http://localhost:3000 へ changeOrigin: true で中継する。中継先が無いときは Vite が「http proxy error」をログに出し、ブラウザーには HTTP 500 が返る (2026-10-25 に確認)。"}
+      ]},
+      {"title": "コマンド", "blocks": [
+        {"table": {"head": ["コマンド", "実体", "説明"], "widths": ["32mm", "28mm", ""], "rows": [
+          ["npm run dev", "vite", "開発サーバー (既定ポート 5173。--port で変更可)"],
+          ["npm run build", "vite build", "dist/ に配布用ファイルを出力"],
+          ["npm run preview", "vite preview", "dist/ の確認表示"],
+          ["npm test", "vitest run", "テストを 1 回実行"]
+        ]}}
+      ]}
+    ]},
+    {"title": "処理仕様", "sections": [
+      {"title": "起動処理", "blocks": [
+        {"p": "main.js で createApp(App) → app.use(createPinia()) → app.use(router) → app.mount('#app') の順に組み立てる。styles.css を読み込む。"}
+      ]},
+      {"title": "詳細画面のメモ欄", "blocks": [
+        {"p": "task (computed) を immediate な watch で監視し、変わるたびに note へ task.note を写す。note を書き換えてもストアには戻さない。"}
+      ]},
+      {"title": "useAsync", "blocks": [
+        {"p": "useAsync(load, {immediate=true}) は data・loading・error・run を返す。immediate なら onMounted で run を呼ぶ。run は loading を立て、load の結果を data に、例外のメッセージを error に入れる。"}
+      ]}
+    ]},
+    {"title": "非機能", "sections": [
+      {"title": "セキュリティ・ログ・性能", "blocks": [
+        {"ul": [
+          "認証・認可は無い。秘密情報は扱わない。",
+          "表示は Vue のテンプレート展開 (自動エスケープ) で行い、v-html は使わない。",
+          "ログ出力の仕組みは無い。通信エラーは画面の赤字表示で知らせる (追加・切り替えの送信失敗は表示しない)。",
+          "詳細画面とこのアプリについて画面は遅延読み込みにして初回表示を軽くしている。"
+        ]}
+      ]}
+    ]},
+    {"title": "設定", "sections": [
+      {"title": "設定項目", "blocks": [
+        {"table": {"head": ["ファイル", "項目", "値"], "widths": ["35mm", "45mm", ""], "rows": [
+          ["vite.config.js", "plugins", "@vitejs/plugin-vue"],
+          ["vite.config.js", "server.port", "5173"],
+          ["vite.config.js", "server.proxy['/api']", "target http://localhost:3000、changeOrigin true"],
+          ["index.html", "title / lang", "作業メモ / ja"],
+          ["src/styles.css", "フォント・色", "Yu Gothic UI、文字色 #1f2329、リンク色 #0b5394"]
+        ]}}
+      ]}
+    ]},
+    {"title": "ビルド・配置・運用", "sections": [
+      {"title": "手順", "blocks": [
+        {"code": "npm install\nnpm run dev            # 開発\nnpm run build          # dist/ を作る (静的ファイル)\nnpm run preview        # 確認"},
+        {"p": "dist/ は静的ファイルなので任意の Web サーバーに置ける。ただし履歴モードのルーターのため、/tasks/{id} などへの直接アクセスで index.html を返す設定がサーバー側に必要になる。また /api の中継は開発サーバー専用の設定であり、配置先では別途用意が要る。インストーラー・バックアップの対象は無い。"}
+      ]}
+    ]},
+    {"title": "テスト", "sections": [
+      {"title": "自動テスト", "blocks": [
+        {"p": "tests/tasks.test.js に vitest のテストが 1 ファイル 3 件ある。画面は出さずにストアの値だけを確かめる。2026-10-25 に npm test (vitest 2.1.9) で 3 件すべて成功した。"},
+        {"table": {"head": ["No", "テスト名", "確かめる内容"], "widths": ["10mm", "55mm", ""], "rows": [
+          ["1", "追加すると未完了の件数が増える", "add 後に items が 1 件、remaining が 1"],
+          ["2", "空白だけの入力は追加しない", "add('   ') で items が 0 件のまま"],
+          ["3", "完了にすると未完了の件数が減る", "toggle 後に done が true、remaining が 0"]
+        ]}}
+      ]}
+    ]},
+    {"title": "制約事項・既知の課題", "sections": [
+      {"title": "制約事項", "blocks": [
+        {"items": [
+          ["API サーバーなし", "保存先が無く、データはメモリ上だけ。"],
+          ["一覧の再読み込み", "一覧画面は表示のたびに load() するため、API が無いと追加・切り替えの結果が確認用データで上書きされて消える。"],
+          ["メモの保存なし", "詳細画面のメモ欄は編集できるが保存されない。"],
+          ["削除・編集なし", "作業メモの削除と題名の変更はできない (api.del は未使用)。"],
+          ["件数表示", "作業メモが未読み込み (0 件) のときも「すべて完了」と表示される。"],
+          ["未定義パス", "定義外のパスでは中央が空の画面になる。"],
+          ["id の重複", "同じミリ秒に追加すると id が重なる可能性がある。"]
+        ], "head": "項目"}
+      ]}
+    ]},
+    {"title": "ソースファイル一覧", "appendix": true, "sections": [
+      {"title": "ファイルごとの役割", "blocks": [
+        {"table": {"head": ["ファイル", "役割"], "widths": ["60mm", ""], "rows": [
+          ["index.html", "入口 HTML。#app と main.js の読み込み"],
+          ["src/main.js", "アプリの組み立てとマウント"],
+          ["src/App.vue", "見出し・未完了件数・メニュー・RouterView"],
+          ["src/router/index.js", "3 ルートの定義 (2 つは遅延読み込み)"],
+          ["src/stores/tasks.js", "作業メモのストア (状態・算出値・操作)"],
+          ["src/api/client.js", "fetch の窓口 (get / post / put / del) と ApiError"],
+          ["src/composables/useAsync.js", "非同期読み込みの状態管理"],
+          ["src/components/TaskForm.vue", "追加フォーム"],
+          ["src/components/TaskItem.vue", "一覧の 1 行"],
+          ["src/views/TaskListView.vue", "一覧画面"],
+          ["src/views/TaskDetailView.vue", "詳細画面"],
+          ["src/views/AboutView.vue", "このアプリについて画面"],
+          ["src/styles.css", "全体スタイル"],
+          ["tests/tasks.test.js", "ストアのテスト 3 件"],
+          ["vite.config.js", "Vite 設定"],
+          ["package.json", "名前・版・スクリプト・依存"]
+        ]}}
+      ]}
+    ]}
+  ]
+}

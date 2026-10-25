@@ -1,0 +1,7 @@
+{ "out": "C:/Users/HideoA/Desktop/Calude/vue-task-sample/docs/_docsrc/img", "width": 760, "height": 640,
+  "steps": [
+    {"goto": "http://localhost:5918/about"},
+    {"wait": 5000},
+    {"waitFor": "dl"},
+    {"shot": "10_about"}
+  ] }
